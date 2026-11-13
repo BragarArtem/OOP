@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\OOP\\CGW\\CGW.csproj": {}
+    "C:\\OOP\\CGW\\CGW.csproj": {}
   },
   "projects": {
-    "c:\\OOP\\CGW\\CGW.csproj": {
+    "C:\\OOP\\CGW\\CGW.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\OOP\\CGW\\CGW.csproj",
+        "projectUniqueName": "C:\\OOP\\CGW\\CGW.csproj",
         "projectName": "CGW",
-        "projectPath": "c:\\OOP\\CGW\\CGW.csproj",
+        "projectPath": "C:\\OOP\\CGW\\CGW.csproj",
         "packagesPath": "C:\\Users\\braga\\.nuget\\packages\\",
-        "outputPath": "c:\\OOP\\CGW\\obj\\",
+        "outputPath": "C:\\OOP\\CGW\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

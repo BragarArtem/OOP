@@ -1,0 +1,15 @@
+C:\OOP\CGW\bin\Debug\net10.0-windows\CGW.exe
+C:\OOP\CGW\bin\Debug\net10.0-windows\CGW.deps.json
+C:\OOP\CGW\bin\Debug\net10.0-windows\CGW.runtimeconfig.json
+C:\OOP\CGW\bin\Debug\net10.0-windows\CGW.dll
+C:\OOP\CGW\bin\Debug\net10.0-windows\CGW.pdb
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.GeneratedMSBuildEditorConfig.editorconfig
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.AssemblyInfoInputs.cache
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.AssemblyInfo.cs
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.csproj.CoreCompileInputs.cache
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.sourcelink.json
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.dll
+C:\OOP\CGW\obj\Debug\net10.0-windows\refint\CGW.dll
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.pdb
+C:\OOP\CGW\obj\Debug\net10.0-windows\CGW.genruntimeconfig.cache
+C:\OOP\CGW\obj\Debug\net10.0-windows\ref\CGW.dll
