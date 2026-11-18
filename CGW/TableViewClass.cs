@@ -22,6 +22,7 @@ public class TableViewClass : ScrollableControl
     private const int MinWidth = 30;
     private const int MaxWidth = 300;
     private TableModel? _table;
+
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public TableModel? CurrentTable
@@ -125,5 +126,35 @@ public class TableViewClass : ScrollableControl
         }
         longest = longest + 2*CellGap;
         return  Math.Clamp(longest, MinWidth, MaxWidth);
+    }
+    private int FindColumnAt(int x)
+    {
+        if(_table == null)
+        {
+            return -1;
+        }
+        int columnLeft = AutoScrollPosition.X;
+        for(int i = 0; i < _columnWidths.Length; i++)
+        {
+            int columnRight = columnLeft + _columnWidths[i];
+            if(x < columnRight)
+            {
+                return i;
+            }
+            columnLeft = columnRight;
+        }
+        return -1;
+    }
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if(e.Button != MouseButtons.Right)
+        {
+            return;
+        }
+        if(e.Y >= HeaderHeight) {return;}
+        int index = FindColumnAt(e.X);
+        if(index == -1) {return;}
+        MessageBox.Show(index.ToString());
     }
 }
