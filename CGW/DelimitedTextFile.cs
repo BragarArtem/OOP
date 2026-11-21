@@ -34,7 +34,7 @@ static class DelimitedTextFile
             parts = AddStartCell(parts, (rows.Count + 1).ToString());
             rows.Add(parts);
         }
-        headers = AddStartCell(headers, "");
+        headers = AddStartCell(headers, "№");
         TableModel table = new TableModel(headers, rows);
         LoadResult result = new LoadResult(table, skippedLines);
         return result;

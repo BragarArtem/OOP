@@ -1,16 +1,14 @@
 namespace CGW;
+public enum SortingMethod
+{
+    Ascend,
+    Descend,
+    None
+}
 public class TableModel
 {
     public List<string[]> Rows {get;}
     public string[] ColumnNames {get;}
-    public enum SortingMethod
-    {
-        Ascend,
-        Descend,
-        None
-    }
-    private SortingMethod _sorting = SortingMethod.None;
-    private int _sortedColumnIndex = -1;
     public int ColumnsCount {
         get
         {
@@ -24,9 +22,110 @@ public class TableModel
             return Rows.Count;
         }
     }
+
+    public SortingMethod Sorting {get; private set;} = SortingMethod.None;
+    public int SortedColumnIndex {get; private set;} = -1; 
     public TableModel(string[] columnNames, List<string[]> rows)
     {
         Rows = rows;
         ColumnNames = columnNames;
+    }
+    public void SwitchColumnSort(int columnIndex)
+    {
+        if(SortedColumnIndex != columnIndex)
+        {
+            SortedColumnIndex = columnIndex;
+            Sorting = SortingMethod.Ascend;
+        } else if(Sorting == SortingMethod.Ascend)
+        {
+            Sorting = SortingMethod.Descend;
+        }
+        else
+        {
+            Sorting = SortingMethod.None;
+            SortedColumnIndex = -1;
+        }
+        SortRows();
+    }
+    private static int CompareRowsNumbers(string[]a, string[] b)
+    {
+        int numberA = int.Parse(a[0]);
+        int numberB = int.Parse(b[0]);
+        return numberA.CompareTo(numberB);
+    }
+    private static int CompareRows(string[] a, string[] b, int column)
+    {
+        if(column == 0)
+        {
+            return CompareRowsNumbers(a, b);
+        }
+        int result = string.Compare(a[column], b[column], StringComparison.CurrentCulture);
+        if(result != 0)
+        {
+            return result;
+        }
+        return CompareRowsNumbers(a, b);
+    }
+    private void SortRows()
+    {
+        if(Sorting == SortingMethod.None)
+        {
+            Rows.Sort((a, b) => CompareRows(a, b, 0));
+        }else if(Sorting == SortingMethod.Ascend)
+        {
+            Rows.Sort((a, b) => CompareRows(a, b, SortedColumnIndex));
+        }
+        else
+        {
+            Rows.Sort((a, b) => CompareRows(b, a, SortedColumnIndex));
+        }
+    }
+    public void SetCell(int rowIndex, int columnIndex, string value)
+    {
+        if(rowIndex < 0 || rowIndex >= RowsCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rowIndex));
+        }
+        if(columnIndex < 0 || columnIndex >= ColumnsCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(columnIndex));
+        }
+        if(columnIndex == 0)
+        {
+            throw new ArgumentException("Редагування можливе лише по не службовим колонкам", nameof(columnIndex));
+        }
+        ArgumentNullException.ThrowIfNull(value);
+        Rows[rowIndex][columnIndex] = value;
+    }
+    public void AddRow()
+    {
+        string[] newRow = new string[ColumnsCount];
+        newRow[0] = (RowsCount + 1).ToString();
+        for(int i = 1; i < ColumnsCount; i++)
+        {
+            newRow[i] = "";
+        }
+        Rows.Add(newRow);
+        if(Sorting != SortingMethod.None)
+        {
+            SortRows();
+        }
+    }
+    public void DeleteRow(int rowIndex)
+    {
+        if(rowIndex < 0 || rowIndex >= RowsCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rowIndex));
+        }
+        int deletedNumber = int.Parse(Rows[rowIndex][0]);
+        Rows.RemoveAt(rowIndex);
+        for(int i = 0; i < Rows.Count; i++)
+        {
+            int number = int.Parse(Rows[i][0]);
+            if(number > deletedNumber)
+            {
+                Rows[i][0] = $"{number - 1}";
+            }
+        }
     }
 }

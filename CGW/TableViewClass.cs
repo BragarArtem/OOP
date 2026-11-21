@@ -18,10 +18,13 @@ public class TableViewClass : ScrollableControl
         }
     }
     private int[] _columnWidths = new int[0];
+    private int _chosenColumn = -1;
+    private int _chosenRow = -1;
     private const int CellGap = 3;
     private const int MinWidth = 30;
     private const int MaxWidth = 300;
     private TableModel? _table;
+    private TextBox? _editor;
 
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -31,6 +34,7 @@ public class TableViewClass : ScrollableControl
         set
         {
             _table = value;
+            ResetChosenCell();
             Recalculate();
             Invalidate();
         }
@@ -38,6 +42,11 @@ public class TableViewClass : ScrollableControl
     public TableViewClass()
     {
         DoubleBuffered = true;
+    }
+    private void ResetChosenCell()
+    {
+        _chosenColumn = -1;
+        _chosenRow = -1;
     }
     private void Recalculate()
     {
@@ -73,6 +82,16 @@ public class TableViewClass : ScrollableControl
         Recalculate();
         Invalidate();
     }
+    private Rectangle GetCellBorders(int row, int column)
+    {
+        int x = AutoScrollPosition.X;
+        for(int i = 0; i < column; i++)
+        {
+            x += _columnWidths[i];
+        }
+        int y = HeaderHeight + row * RowHeight + AutoScrollPosition.Y;
+        return new Rectangle(x, y, _columnWidths[column], RowHeight);
+    }
     private void DrawHeader(PaintEventArgs e)
     {
         if(_table == null)
@@ -87,7 +106,7 @@ public class TableViewClass : ScrollableControl
             int screenX = x + AutoScrollPosition.X;
             g.DrawRectangle(Pens.Black, screenX, 0, _columnWidths[i], HeaderHeight);
             Rectangle textBox = new Rectangle(screenX + CellGap, CellGap, _columnWidths[i] - 2 * CellGap, HeaderHeight - 2 * CellGap);
-            TextRenderer.DrawText(g, _table.ColumnNames[i], Font, textBox, Color.Black, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, MakeHeaderText(i, _table), Font, textBox, Color.Black, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
             x = x + _columnWidths[i];
         }
     }
@@ -100,21 +119,24 @@ public class TableViewClass : ScrollableControl
         Graphics g = e.Graphics;
         for (int i = 0; i < _table.RowsCount; i++)
         {
-            int rowY = HeaderHeight + i * RowHeight + AutoScrollPosition.Y;
-            int x = 0;
             for(int j = 0; j < _table.ColumnsCount; j++)
             {
-                int columnX = x + AutoScrollPosition.X;
-                g.DrawRectangle(Pens.Black, columnX, rowY, _columnWidths[j], RowHeight);
-                Rectangle textBox = new Rectangle(columnX + CellGap, rowY + CellGap, _columnWidths[j] - 2 * CellGap, RowHeight - 2 * CellGap);
-                TextRenderer.DrawText(g, _table.Rows[i][j], Font, textBox, Color.Black, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
-                x = x + _columnWidths[j];
+                Rectangle cell = GetCellBorders(i, j);
+                bool isSelected = (i == _chosenRow && j == _chosenColumn);
+                if (isSelected)
+                {
+                    g.FillRectangle(SystemBrushes.Highlight, cell);
+                }
+                g.DrawRectangle(Pens.Black, cell);
+                Rectangle textBox = new Rectangle(cell.X + CellGap, cell.Y + CellGap, cell.Width - 2 * CellGap, cell.Height - 2 * CellGap);
+                Color textColor = isSelected ? SystemColors.HighlightText : Color.Black;
+                TextRenderer.DrawText(g, _table.Rows[i][j], Font, textBox, textColor, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
             }
         }
     }
     private int CalculateColumnSize(int columnIndex, TableModel table)
     {
-        int headerWidth = TextRenderer.MeasureText(table.ColumnNames[columnIndex], Font).Width;
+        int headerWidth = TextRenderer.MeasureText(table.ColumnNames[columnIndex], Font).Width + 6;
         int longest = headerWidth;
         for(int i = 0; i < table.RowsCount; i++)
         {
@@ -148,13 +170,71 @@ public class TableViewClass : ScrollableControl
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if(e.Button != MouseButtons.Right)
+        if(_table == null)
         {
             return;
         }
-        if(e.Y >= HeaderHeight) {return;}
-        int index = FindColumnAt(e.X);
-        if(index == -1) {return;}
-        MessageBox.Show(index.ToString());
+        if(e.Button == MouseButtons.Right)
+        {
+            if(e.Y >= HeaderHeight) {return;}
+            int index = FindColumnAt(e.X);
+            if(index == -1) {return;}
+            _table.SwitchColumnSort(index);
+            Invalidate();
+        }
+        else if(e.Button == MouseButtons.Left)
+        {
+
+            SelectCellAt(e.X, e.Y);
+        }
+    }
+    private string MakeHeaderText(int columnIndex, TableModel table)
+    {
+        string name = table.ColumnNames[columnIndex];
+        if(columnIndex == table.SortedColumnIndex)
+        {
+            if(table.Sorting == SortingMethod.Ascend)
+            {
+                return name + " ^";
+            }
+            else
+            {
+                return name + " ⌄";
+            }
+        }
+        else
+        {
+            return name;
+        }
+    }
+    private int FindRowAt(int y)
+    {
+        if(_table == null)
+        {
+            return -1;
+        }
+        int contentY = y - AutoScrollPosition.Y - HeaderHeight;
+        if(contentY < 0)
+        {
+            return -1;
+        }
+        int row = contentY / RowHeight;
+        if(row >= _table.RowsCount)
+        {
+            return -1;
+        }
+        return row;
+    }
+    private void SelectCellAt(int x, int y)
+    {
+        int row = FindRowAt(y);
+        int column = FindColumnAt(x);
+        if(row == -1 || column == -1)
+        {
+            ResetChosenCell();
+        }
+        _chosenColumn = column;
+        _chosenRow = row;
+        Invalidate();
     }
 }
