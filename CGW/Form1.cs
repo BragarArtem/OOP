@@ -9,7 +9,9 @@ public partial class Form1 : Form
     public Form1()
     {
         InitializeComponent();
-        ClientSize = new Size(1080, 720);
+        ClientSize = new Size(520, 390);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = false;
         tableViewClass.Dock = DockStyle.Fill;
         Controls.Add(tableViewClass);
         tableViewClass.BringToFront();

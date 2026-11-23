@@ -7,8 +7,8 @@ public enum SortingMethod
 }
 public class TableModel
 {
-    public List<string[]> Rows {get;}
-    public string[] ColumnNames {get;}
+    public List<string[]> Rows {get; private set;}
+    public string[] ColumnNames {get; private set;}
     public int ColumnsCount {
         get
         {
@@ -123,6 +123,21 @@ public class TableModel
         if(Sorting != SortingMethod.None)
         {
             SortRows();
+        }
+    }
+    public void AddColumn(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        string[] names = ColumnNames;
+        Array.Resize(ref names, names.Length + 1);
+        names[names.Length - 1] = value;
+        ColumnNames = names;
+        for(int i = 0; i < Rows.Count; i++)
+        {
+            string[] row = Rows[i];
+            Array.Resize(ref row, row.Length + 1);
+            row[row.Length - 1] = "";
+            Rows[i] = row;
         }
     }
     public void DeleteRow(int rowIndex)

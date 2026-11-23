@@ -97,8 +97,10 @@ public class TableViewClass : ScrollableControl
         {
             x += _columnWidths[i];
         }
-        int y = HeaderHeight + row * RowHeight + AutoScrollPosition.Y;
-        return new Rectangle(x, y, _columnWidths[column], RowHeight);
+        bool isHeader = row == HeaderRow;
+        int y = isHeader ? 0 : HeaderHeight + row * RowHeight + AutoScrollPosition.Y;
+        int height = isHeader ? HeaderHeight : RowHeight;
+        return new Rectangle(x, y, _columnWidths[column], height);
     }
     private void DrawHeader(PaintEventArgs e)
     {
@@ -107,15 +109,13 @@ public class TableViewClass : ScrollableControl
             return;
         }
         Graphics g = e.Graphics;
-        int x = 0;
         g.FillRectangle(SystemBrushes.Control, 0, 0, ClientSize.Width, HeaderHeight);
         for(int i = 0; i < _table.ColumnsCount; i++)
         {
-            int screenX = x + AutoScrollPosition.X;
-            g.DrawRectangle(Pens.Black, screenX, 0, _columnWidths[i], HeaderHeight);
-            Rectangle textBox = new Rectangle(screenX + CellGap, CellGap, _columnWidths[i] - 2 * CellGap, HeaderHeight - 2 * CellGap);
+            Rectangle cell = GetCellBorders(HeaderRow, i);
+            g.DrawRectangle(Pens.Black, cell);
+            Rectangle textBox = new Rectangle(cell.X + CellGap, cell.Y + CellGap, cell.Width - 2 * CellGap, cell.Height - 2 * CellGap);
             TextRenderer.DrawText(g, MakeHeaderText(i, _table), Font, textBox, Color.Black, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
-            x = x + _columnWidths[i];
         }
     }
     private void DrawCells(PaintEventArgs e)
@@ -200,13 +200,24 @@ public class TableViewClass : ScrollableControl
     protected override void OnMouseDoubleClick(MouseEventArgs e)
     {
         base.OnMouseDoubleClick(e);
-        int row = FindRowAt(e.Y);
+        if(_table == null) {return;}
         int column = FindColumnAt(e.X);
-        if(row == -1 || column == -1)
+        int row = FindRowAt(e.Y);
+        if(e.Y < HeaderHeight)
         {
-            return;
+            if(column == -1){return;}
+            BeginEdit(HeaderRow, column, false);
         }
-        BeginEdit(row, column, false);
+        else
+        {
+            if(row == -1 || column == -1) {return;}
+            BeginEdit(row, column, false);
+        }
+    }
+    protected override void OnScroll(ScrollEventArgs se)
+    {
+        base.OnScroll(se);
+        CancelEdit();
     }
     private string MakeHeaderText(int columnIndex, TableModel table)
     {
@@ -277,7 +288,14 @@ public class TableViewClass : ScrollableControl
         }
         else
         {
-            _editor.Text = _table.Rows[row][column];
+            if(row == HeaderRow)
+            {
+                _editor.Text = _table.ColumnNames[column];
+            }
+            else
+            {
+                _editor.Text = _table.Rows[row][column];
+            }   
         }
         _editor.Font = Font;
         _editor.Visible = true;
