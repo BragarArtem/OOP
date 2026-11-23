@@ -20,6 +20,8 @@ public class TableViewClass : ScrollableControl
     private int[] _columnWidths = new int[0];
     private int _chosenColumn = -1;
     private int _chosenRow = -1;
+    private int _editColumn = -1;
+    private int _editRow = -1;
     private const int CellGap = 3;
     private const int MinWidth = 30;
     private const int MaxWidth = 300;
@@ -47,6 +49,11 @@ public class TableViewClass : ScrollableControl
     {
         _chosenColumn = -1;
         _chosenRow = -1;
+    }
+    private void ResetEditCell()
+    {
+        _editColumn = -1;
+        _editRow = -1;
     }
     private void Recalculate()
     {
@@ -174,6 +181,7 @@ public class TableViewClass : ScrollableControl
         {
             return;
         }
+
         if(e.Button == MouseButtons.Right)
         {
             if(e.Y >= HeaderHeight) {return;}
@@ -184,9 +192,19 @@ public class TableViewClass : ScrollableControl
         }
         else if(e.Button == MouseButtons.Left)
         {
-
             SelectCellAt(e.X, e.Y);
         }
+    }
+    protected override void OnMouseDoubleClick(MouseEventArgs e)
+    {
+        base.OnMouseDoubleClick(e);
+        int row = FindRowAt(e.Y);
+        int column = FindColumnAt(e.X);
+        if(row == -1 || column == -1)
+        {
+            return;
+        }
+        BeginEdit(row, column);
     }
     private string MakeHeaderText(int columnIndex, TableModel table)
     {
@@ -236,5 +254,74 @@ public class TableViewClass : ScrollableControl
         _chosenColumn = column;
         _chosenRow = row;
         Invalidate();
+    }
+    private void BeginEdit(int row, int column)
+    {
+        if(_table == null || column == 0)
+        {
+            return;
+        }
+        if(_editor == null)
+        {
+            _editor = new TextBox();
+            Controls.Add(_editor);
+            _editor.KeyDown += Editor_KeyDown;
+            _editor.LostFocus += Editor_LostFocus;
+        }
+        _editor.Bounds = GetCellBorders(row, column);
+        _editor.Text = _table.Rows[row][column];
+        _editor.Font = Font;
+        _editor.Visible = true;
+        _editor.Focus();
+        _editor.SelectAll();
+        _editRow = row;
+        _editColumn = column;
+    }
+    private void CommitEdit()
+    {
+        if(_editor == null || _table == null || _editRow == -1)
+        {
+            return;
+        }
+        int row = _editRow;
+        int column = _editColumn;
+        string text = _editor.Text;
+        ResetEditCell();
+        _editor.Visible = false;
+        _table.SetCell(row, column, text);
+        Recalculate();
+        ResetChosenCell();
+        Focus();
+        Invalidate();
+    }
+    private void CancelEdit()
+    {
+        if(_editor == null || _table == null || _editRow == -1)
+        {
+            return;
+        }
+        ResetEditCell();
+        _editor.Visible = false;
+        Focus();
+        Invalidate();
+    }
+    private void Editor_LostFocus(object? sender, EventArgs e)
+    {
+        CommitEdit();
+    }
+    private void Editor_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if(e.KeyCode == Keys.Enter)
+        {
+            CommitEdit();
+            e.SuppressKeyPress = true;
+            return;
+        }
+        if(e.KeyCode == Keys.Escape)
+        {
+            CancelEdit();
+            e.SuppressKeyPress = true;
+            return;
+        }
     }
 }

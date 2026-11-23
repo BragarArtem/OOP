@@ -96,6 +96,10 @@ public class TableModel
         }
         ArgumentNullException.ThrowIfNull(value);
         Rows[rowIndex][columnIndex] = value;
+        if(Sorting != SortingMethod.None)
+        {
+            SortRows();
+        }
     }
     public void AddRow()
     {
