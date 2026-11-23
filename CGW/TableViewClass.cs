@@ -25,6 +25,7 @@ public class TableViewClass : ScrollableControl
     private const int CellGap = 3;
     private const int MinWidth = 30;
     private const int MaxWidth = 300;
+    private const int HeaderRow = -1;
     private TableModel? _table;
     private TextBox? _editor;
 
@@ -129,7 +130,7 @@ public class TableViewClass : ScrollableControl
             for(int j = 0; j < _table.ColumnsCount; j++)
             {
                 Rectangle cell = GetCellBorders(i, j);
-                bool isSelected = (i == _chosenRow && j == _chosenColumn);
+                bool isSelected = (i == _chosenRow && (j == _chosenColumn || _chosenColumn == 0));
                 if (isSelected)
                 {
                     g.FillRectangle(SystemBrushes.Highlight, cell);
@@ -181,13 +182,14 @@ public class TableViewClass : ScrollableControl
         {
             return;
         }
-
+        Focus();
         if(e.Button == MouseButtons.Right)
         {
             if(e.Y >= HeaderHeight) {return;}
             int index = FindColumnAt(e.X);
             if(index == -1) {return;}
             _table.SwitchColumnSort(index);
+            ResetChosenCell();
             Invalidate();
         }
         else if(e.Button == MouseButtons.Left)
@@ -204,7 +206,7 @@ public class TableViewClass : ScrollableControl
         {
             return;
         }
-        BeginEdit(row, column);
+        BeginEdit(row, column, false);
     }
     private string MakeHeaderText(int columnIndex, TableModel table)
     {
@@ -255,7 +257,7 @@ public class TableViewClass : ScrollableControl
         _chosenRow = row;
         Invalidate();
     }
-    private void BeginEdit(int row, int column)
+    private void BeginEdit(int row, int column, bool isTextCleared)
     {
         if(_table == null || column == 0)
         {
@@ -269,7 +271,14 @@ public class TableViewClass : ScrollableControl
             _editor.LostFocus += Editor_LostFocus;
         }
         _editor.Bounds = GetCellBorders(row, column);
-        _editor.Text = _table.Rows[row][column];
+        if (isTextCleared)
+        {
+            _editor.Text = "";
+        }
+        else
+        {
+            _editor.Text = _table.Rows[row][column];
+        }
         _editor.Font = Font;
         _editor.Visible = true;
         _editor.Focus();
@@ -279,7 +288,7 @@ public class TableViewClass : ScrollableControl
     }
     private void CommitEdit()
     {
-        if(_editor == null || _table == null || _editRow == -1)
+        if(_editor == null || _table == null || _editColumn == -1)
         {
             return;
         }
@@ -288,7 +297,14 @@ public class TableViewClass : ScrollableControl
         string text = _editor.Text;
         ResetEditCell();
         _editor.Visible = false;
-        _table.SetCell(row, column, text);
+        if(row == HeaderRow)
+        {
+            _table.SetHeader(column, text);
+        }
+        else
+        {
+            _table.SetCell(row, column, text);
+        }
         Recalculate();
         ResetChosenCell();
         Focus();
@@ -296,7 +312,7 @@ public class TableViewClass : ScrollableControl
     }
     private void CancelEdit()
     {
-        if(_editor == null || _table == null || _editRow == -1)
+        if(_editor == null || _table == null || _editColumn == -1)
         {
             return;
         }
@@ -322,6 +338,60 @@ public class TableViewClass : ScrollableControl
             CancelEdit();
             e.SuppressKeyPress = true;
             return;
+        }
+    }
+    public void AddRow()
+    {
+        if(_table == null)
+        {
+            return;
+        }
+        _table.AddRow();
+        ResetChosenCell();
+        Recalculate();
+        Invalidate();
+    }
+    public void DeleteRow()
+    {
+        if(_table == null || _chosenRow == -1)
+        {
+            return;
+        }
+        _table.DeleteRow(_chosenRow);
+        ResetChosenCell();
+        Recalculate();
+        Invalidate();
+    }
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        switch (e.KeyCode)
+        {
+            case Keys.Delete:
+                OnDeletePressed();
+                e.SuppressKeyPress = true;
+            break;
+
+            case Keys.Insert:
+                AddRow();
+                e.SuppressKeyPress = true;
+            break;
+        }
+    }
+    private void OnDeletePressed()
+    {
+        if(_chosenColumn == -1 || _chosenRow == -1)
+        {
+            return;
+        }
+        if(_chosenColumn == 0)
+        {
+            DeleteRow();
+        }
+        else
+        {
+            BeginEdit(_chosenRow, _chosenColumn, true);
         }
     }
 }

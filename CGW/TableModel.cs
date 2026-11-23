@@ -80,12 +80,8 @@ public class TableModel
             Rows.Sort((a, b) => CompareRows(b, a, SortedColumnIndex));
         }
     }
-    public void SetCell(int rowIndex, int columnIndex, string value)
+    private void ThrowIfColumnNotEditable(int columnIndex)
     {
-        if(rowIndex < 0 || rowIndex >= RowsCount)
-        {
-            throw new ArgumentOutOfRangeException(nameof(rowIndex));
-        }
         if(columnIndex < 0 || columnIndex >= ColumnsCount)
         {
             throw new ArgumentOutOfRangeException(nameof(columnIndex));
@@ -94,12 +90,26 @@ public class TableModel
         {
             throw new ArgumentException("Редагування можливе лише по не службовим колонкам", nameof(columnIndex));
         }
+    }
+    public void SetCell(int rowIndex, int columnIndex, string value)
+    {
+        if(rowIndex < 0 || rowIndex >= RowsCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rowIndex));
+        }
+        ThrowIfColumnNotEditable(columnIndex);
         ArgumentNullException.ThrowIfNull(value);
         Rows[rowIndex][columnIndex] = value;
         if(Sorting != SortingMethod.None)
         {
             SortRows();
         }
+    }
+    public void SetHeader(int columnIndex, string value)
+    {
+        ThrowIfColumnNotEditable(columnIndex);
+        ArgumentNullException.ThrowIfNull(value);
+        ColumnNames[columnIndex] = value;
     }
     public void AddRow()
     {
