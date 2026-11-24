@@ -20,14 +20,12 @@ public class TableViewClass : ScrollableControl
     private int[] _columnWidths = new int[0];
     private int _chosenColumn = -1;
     private int _chosenRow = -1;
-    private int _editColumn = -1;
-    private int _editRow = -1;
     private const int CellGap = 3;
     private const int MinWidth = 30;
     private const int MaxWidth = 300;
     private const int HeaderRow = -1;
     private TableModel? _table;
-    private TextBox? _editor;
+    private readonly CellEditor _cellEditor;
 
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -45,16 +43,13 @@ public class TableViewClass : ScrollableControl
     public TableViewClass()
     {
         DoubleBuffered = true;
+        _cellEditor = new CellEditor(this);
+        _cellEditor.Edited += CellEditor_Edited;
     }
     private void ResetChosenCell()
     {
         _chosenColumn = -1;
         _chosenRow = -1;
-    }
-    private void ResetEditCell()
-    {
-        _editColumn = -1;
-        _editRow = -1;
     }
     private void Recalculate()
     {
@@ -217,7 +212,7 @@ public class TableViewClass : ScrollableControl
     protected override void OnScroll(ScrollEventArgs se)
     {
         base.OnScroll(se);
-        CancelEdit();
+        _cellEditor.Cancel();
     }
     private string MakeHeaderText(int columnIndex, TableModel table)
     {
@@ -274,89 +269,37 @@ public class TableViewClass : ScrollableControl
         {
             return;
         }
-        if(_editor == null)
-        {
-            _editor = new TextBox();
-            Controls.Add(_editor);
-            _editor.KeyDown += Editor_KeyDown;
-            _editor.LostFocus += Editor_LostFocus;
-        }
-        _editor.Bounds = GetCellBorders(row, column);
+        string text;
         if (isTextCleared)
         {
-            _editor.Text = "";
+            text = "";
+        }
+        else if(row == HeaderRow)
+        {
+            text = _table.ColumnNames[column];
         }
         else
         {
-            if(row == HeaderRow)
-            {
-                _editor.Text = _table.ColumnNames[column];
-            }
-            else
-            {
-                _editor.Text = _table.Rows[row][column];
-            }   
+            text = _table.Rows[row][column];
         }
-        _editor.Font = Font;
-        _editor.Visible = true;
-        _editor.Focus();
-        _editor.SelectAll();
-        _editRow = row;
-        _editColumn = column;
+        _cellEditor.Begin(row, column, GetCellBorders(row, column), text, Font);
+
     }
-    private void CommitEdit()
+    private void CellEditor_Edited(object? sender, CellEditedEventArgs e)
     {
-        if(_editor == null || _table == null || _editColumn == -1)
+        if(_table == null){return;}
+        if(e.Row == HeaderRow)
         {
-            return;
-        }
-        int row = _editRow;
-        int column = _editColumn;
-        string text = _editor.Text;
-        ResetEditCell();
-        _editor.Visible = false;
-        if(row == HeaderRow)
-        {
-            _table.SetHeader(column, text);
+            _table.SetHeader(e.Column, e.Text);
         }
         else
         {
-            _table.SetCell(row, column, text);
+            _table.SetCell(e.Row, e.Column, e.Text);
         }
         Recalculate();
         ResetChosenCell();
         Focus();
         Invalidate();
-    }
-    private void CancelEdit()
-    {
-        if(_editor == null || _table == null || _editColumn == -1)
-        {
-            return;
-        }
-        ResetEditCell();
-        _editor.Visible = false;
-        Focus();
-        Invalidate();
-    }
-    private void Editor_LostFocus(object? sender, EventArgs e)
-    {
-        CommitEdit();
-    }
-    private void Editor_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if(e.KeyCode == Keys.Enter)
-        {
-            CommitEdit();
-            e.SuppressKeyPress = true;
-            return;
-        }
-        if(e.KeyCode == Keys.Escape)
-        {
-            CancelEdit();
-            e.SuppressKeyPress = true;
-            return;
-        }
     }
     public void AddRow()
     {
