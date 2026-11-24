@@ -412,4 +412,21 @@ public class TableViewClass : ScrollableControl
             BeginEdit(_chosenRow, _chosenColumn, true);
         }
     }
+    public void AddColumn()
+    {
+        if(_table == null){return;}
+        string name = $"{_table.ColumnsCount}";
+        _table.AddColumn("column " + name);
+        ResetChosenCell();
+        Recalculate();
+        Invalidate();
+    }
+    public void DeleteColumn()
+    {
+        if(_table == null || _chosenColumn == -1 || _chosenColumn == 0){return;}
+        _table.DeleteColumn(_chosenColumn);
+        ResetChosenCell();
+        Recalculate();
+        Invalidate();
+    }
 }

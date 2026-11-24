@@ -157,4 +157,24 @@ public class TableModel
             }
         }
     }
+    public void DeleteColumn(int columnIndex)
+    {
+        ThrowIfColumnNotEditable(columnIndex);
+        if(ColumnsCount <= 2){throw new InvalidOperationException("Досягнуто мінімально допустимого розміру таблиці");}
+        ColumnNames = RemoveElement(ColumnNames, columnIndex);
+        for(int i = 0; i < Rows.Count; i++)
+        {
+            Rows[i] = RemoveElement(Rows[i], columnIndex);
+        }
+        SortedColumnIndex = -1;
+        Sorting = SortingMethod.None;
+        SortRows();
+    }
+    private static string[] RemoveElement(string[] source, int index)
+    {
+        string[] result = new string[source.Length - 1];
+        Array.Copy(source, 0, result, 0, index);
+        Array.Copy(source, index + 1, result, index, source.Length - index - 1);
+        return result;
+    }
 }
