@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CGW")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+63cd43226ecc03ab518375cca091625fc6eb4686")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c546668283d7499e73b4c545736a125d06c8e223")]
 [assembly: System.Reflection.AssemblyProductAttribute("CGW")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CGW")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -3,30 +3,18 @@ using System.ComponentModel;
 namespace CGW;
 public class TableViewClass : ScrollableControl
 {
-    public int RowHeight
-    {
-        get
-        {
-            return Font.Height + 2*CellGap;
-        }
-    }
     public int HeaderHeight
     {
         get
         {
-            return RowHeight;
+            return _layout.HeaderHeight;
         }
     }
-    private int[] _columnWidths = new int[0];
     private int _chosenColumn = -1;
     private int _chosenRow = -1;
-    private const int CellGap = 3;
-    private const int MinWidth = 30;
-    private const int MaxWidth = 300;
-    private const int HeaderRow = -1;
     private TableModel? _table;
     private readonly CellEditor _cellEditor;
-
+    private readonly TableLayout _layout = new TableLayout();
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public TableModel? CurrentTable
@@ -53,25 +41,8 @@ public class TableViewClass : ScrollableControl
     }
     private void Recalculate()
     {
-        if(_table == null)
-        {
-            _columnWidths = new int[0];
-            AutoScrollMinSize = new Size(0,0);
-            return;
-        }
-
-        _columnWidths = new int[_table.ColumnsCount];
-        for(int i = 0; i < _columnWidths.Length; i++)
-        {
-            _columnWidths[i] = CalculateColumnSize(i, _table);
-        }
-        int totalWidth = 0;
-        foreach(int cellWidth in _columnWidths)
-        {
-            totalWidth += cellWidth;
-        }
-        int totalHeight = HeaderHeight + (RowHeight * _table.RowsCount);
-        AutoScrollMinSize = new Size(totalWidth, totalHeight);
+        _layout.Recalculate(_table, Font);
+        AutoScrollMinSize = _layout.ContentSize;
     }
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -87,15 +58,7 @@ public class TableViewClass : ScrollableControl
     }
     private Rectangle GetCellBorders(int row, int column)
     {
-        int x = AutoScrollPosition.X;
-        for(int i = 0; i < column; i++)
-        {
-            x += _columnWidths[i];
-        }
-        bool isHeader = row == HeaderRow;
-        int y = isHeader ? 0 : HeaderHeight + row * RowHeight + AutoScrollPosition.Y;
-        int height = isHeader ? HeaderHeight : RowHeight;
-        return new Rectangle(x, y, _columnWidths[column], height);
+        return _layout.GetCellBorders(row, column, AutoScrollPosition);
     }
     private void DrawHeader(PaintEventArgs e)
     {
@@ -107,9 +70,9 @@ public class TableViewClass : ScrollableControl
         g.FillRectangle(SystemBrushes.Control, 0, 0, ClientSize.Width, HeaderHeight);
         for(int i = 0; i < _table.ColumnsCount; i++)
         {
-            Rectangle cell = GetCellBorders(HeaderRow, i);
+            Rectangle cell = GetCellBorders(TableLayout.HeaderRow, i);
             g.DrawRectangle(Pens.Black, cell);
-            Rectangle textBox = new Rectangle(cell.X + CellGap, cell.Y + CellGap, cell.Width - 2 * CellGap, cell.Height - 2 * CellGap);
+            Rectangle textBox = new Rectangle(cell.X + TableLayout.CellGap, cell.Y + TableLayout.CellGap, cell.Width - 2 * TableLayout.CellGap, cell.Height - 2 * TableLayout.CellGap);
             TextRenderer.DrawText(g, MakeHeaderText(i, _table), Font, textBox, Color.Black, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
         }
     }
@@ -131,44 +94,15 @@ public class TableViewClass : ScrollableControl
                     g.FillRectangle(SystemBrushes.Highlight, cell);
                 }
                 g.DrawRectangle(Pens.Black, cell);
-                Rectangle textBox = new Rectangle(cell.X + CellGap, cell.Y + CellGap, cell.Width - 2 * CellGap, cell.Height - 2 * CellGap);
+                Rectangle textBox = new Rectangle(cell.X + TableLayout.CellGap, cell.Y + TableLayout.CellGap, cell.Width - 2 * TableLayout.CellGap, cell.Height - 2 * TableLayout.CellGap);
                 Color textColor = isSelected ? SystemColors.HighlightText : Color.Black;
                 TextRenderer.DrawText(g, _table.Rows[i][j], Font, textBox, textColor, TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
             }
         }
     }
-    private int CalculateColumnSize(int columnIndex, TableModel table)
-    {
-        int headerWidth = TextRenderer.MeasureText(table.ColumnNames[columnIndex], Font).Width + 6;
-        int longest = headerWidth;
-        for(int i = 0; i < table.RowsCount; i++)
-        {
-            int columnsCellWidth = TextRenderer.MeasureText(table.Rows[i][columnIndex], Font).Width;
-            if(longest < columnsCellWidth)
-            {
-                longest = columnsCellWidth;
-            }
-        }
-        longest = longest + 2*CellGap;
-        return  Math.Clamp(longest, MinWidth, MaxWidth);
-    }
     private int FindColumnAt(int x)
     {
-        if(_table == null)
-        {
-            return -1;
-        }
-        int columnLeft = AutoScrollPosition.X;
-        for(int i = 0; i < _columnWidths.Length; i++)
-        {
-            int columnRight = columnLeft + _columnWidths[i];
-            if(x < columnRight)
-            {
-                return i;
-            }
-            columnLeft = columnRight;
-        }
-        return -1;
+        return _layout.FindColumnAt(x, AutoScrollPosition);
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {
@@ -201,7 +135,7 @@ public class TableViewClass : ScrollableControl
         if(e.Y < HeaderHeight)
         {
             if(column == -1){return;}
-            BeginEdit(HeaderRow, column, false);
+            BeginEdit(TableLayout.HeaderRow, column, false);
         }
         else
         {
@@ -235,21 +169,7 @@ public class TableViewClass : ScrollableControl
     }
     private int FindRowAt(int y)
     {
-        if(_table == null)
-        {
-            return -1;
-        }
-        int contentY = y - AutoScrollPosition.Y - HeaderHeight;
-        if(contentY < 0)
-        {
-            return -1;
-        }
-        int row = contentY / RowHeight;
-        if(row >= _table.RowsCount)
-        {
-            return -1;
-        }
-        return row;
+        return _layout.FindRowAt(y, AutoScrollPosition);
     }
     private void SelectCellAt(int x, int y)
     {
@@ -274,7 +194,7 @@ public class TableViewClass : ScrollableControl
         {
             text = "";
         }
-        else if(row == HeaderRow)
+        else if(row == TableLayout.HeaderRow)
         {
             text = _table.ColumnNames[column];
         }
@@ -288,7 +208,7 @@ public class TableViewClass : ScrollableControl
     private void CellEditor_Edited(object? sender, CellEditedEventArgs e)
     {
         if(_table == null){return;}
-        if(e.Row == HeaderRow)
+        if(e.Row == TableLayout.HeaderRow)
         {
             _table.SetHeader(e.Column, e.Text);
         }
