@@ -1,8 +1,13 @@
+using System.ComponentModel;
 using System.Text;
 
 namespace CGW;
 static class DelimitedTextFile
 {
+    static DelimitedTextFile()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
     private const char separator = '\t';
     public static string[] SplitLine(string line)
     {
@@ -11,7 +16,7 @@ static class DelimitedTextFile
     }
     public static LoadResult ReadTableFile(string path)
     {
-        string[] lines = File.ReadAllLines(path);
+        string[] lines = ReadAllLinesAutoEncoding(path);
         if(lines.Length == 0)
         {
             throw new InvalidDataException("Файл порожній");
@@ -84,4 +89,29 @@ static class DelimitedTextFile
         }
         File.WriteAllText(path, sb.ToString());
     } 
+    private static string ReadAllTextAutoEncoding(string path)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        UTF8Encoding encoding = new UTF8Encoding(false, true);
+        try
+        {
+            return encoding.GetString(bytes);    
+        } 
+        catch(DecoderFallbackException)
+        {
+           return Encoding.GetEncoding(1251).GetString(bytes);
+        }
+    }
+    private static string[] ReadAllLinesAutoEncoding(string path)
+    {
+        string text = ReadAllTextAutoEncoding(path);
+        text = text.TrimStart('\uFEFF');
+        text = text.ReplaceLineEndings("\n");
+        text = text.TrimEnd('\n');
+        if(string.IsNullOrEmpty(text))
+        {
+            return new string[0]; 
+        }
+        return text.Split('\n');
+    }
 }

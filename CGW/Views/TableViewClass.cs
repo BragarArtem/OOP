@@ -31,6 +31,7 @@ public class TableViewClass : ScrollableControl
     public TableViewClass()
     {
         DoubleBuffered = true;
+        BackColor = SystemColors.Window;
         _cellEditor = new CellEditor(this);
         _cellEditor.Edited += CellEditor_Edited;
     }
