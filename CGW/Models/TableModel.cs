@@ -9,6 +9,7 @@ public class TableModel
 {
     public List<string[]> Rows {get; private set;}
     public string[] ColumnNames {get; private set;}
+    public bool IsModified {get; private set;}
     public int ColumnsCount {
         get
         {
@@ -24,7 +25,16 @@ public class TableModel
     }
 
     public SortingMethod Sorting {get; private set;} = SortingMethod.None;
-    public int SortedColumnIndex {get; private set;} = -1; 
+    public int SortedColumnIndex {get; private set;} = -1;
+    public const string NumberColumnName = "№";
+    public void ResetModified()
+    {
+        IsModified = false;
+    }
+    public void MarkModified()
+    {
+        IsModified = true;
+    }
     public TableModel(string[] columnNames, List<string[]> rows)
     {
         Rows = rows;
@@ -100,6 +110,7 @@ public class TableModel
         ThrowIfColumnNotEditable(columnIndex);
         ArgumentNullException.ThrowIfNull(value);
         Rows[rowIndex][columnIndex] = value;
+        MarkModified();
         if(Sorting != SortingMethod.None)
         {
             SortRows();
@@ -110,6 +121,7 @@ public class TableModel
         ThrowIfColumnNotEditable(columnIndex);
         ArgumentNullException.ThrowIfNull(value);
         ColumnNames[columnIndex] = value;
+        MarkModified();
     }
     public void AddRow()
     {
@@ -120,6 +132,7 @@ public class TableModel
             newRow[i] = "";
         }
         Rows.Add(newRow);
+        MarkModified();
         if(Sorting != SortingMethod.None)
         {
             SortRows();
@@ -139,6 +152,7 @@ public class TableModel
             row[row.Length - 1] = "";
             Rows[i] = row;
         }
+        MarkModified();
     }
     public void DeleteRow(int rowIndex)
     {
@@ -156,6 +170,7 @@ public class TableModel
                 Rows[i][0] = $"{number - 1}";
             }
         }
+        MarkModified();
     }
     public void DeleteColumn(int columnIndex)
     {
@@ -166,6 +181,7 @@ public class TableModel
         {
             Rows[i] = RemoveElement(Rows[i], columnIndex);
         }
+        MarkModified();
         SortedColumnIndex = -1;
         Sorting = SortingMethod.None;
         SortRows();
@@ -176,5 +192,14 @@ public class TableModel
         Array.Copy(source, 0, result, 0, index);
         Array.Copy(source, index + 1, result, index, source.Length - index - 1);
         return result;
+    }
+    public static TableModel CreateEmpty()
+    {
+        string[] columnNames = {NumberColumnName, "Колонка 1"};
+        List<string[]> rows = new List<string[]>();
+        TableModel table = new TableModel(columnNames, rows);
+        table.AddRow();
+        table.ResetModified();
+        return table;
     }
 }

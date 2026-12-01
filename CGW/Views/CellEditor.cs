@@ -12,7 +12,7 @@ public class CellEditor
         _parent = parent;
         _editor = new TextBox();
         _editor.Visible = false;
-        _editor.Controls.Add(_parent);
+        _parent.Controls.Add(_editor);
         _editor.KeyDown += Editor_KeyDown;
         _editor.LostFocus += Editor_LostFocus;
     }

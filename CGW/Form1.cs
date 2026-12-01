@@ -9,6 +9,7 @@ public partial class Form1 : Form
     public Form1()
     {
         InitializeComponent();
+        FormClosing += Form1_FormClosing;
         ClientSize = new Size(520, 390);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -24,9 +25,10 @@ public partial class Form1 : Form
         ToolStripMenuItem helpMenu = new ToolStripMenuItem("Довідка");
         ToolStripMenuItem insertMenu = new ToolStripMenuItem("Правка");
 
+        ToolStripMenuItem createItem = new ToolStripMenuItem("Створити");
+        ToolStripMenuItem loadItem = new ToolStripMenuItem("Відкрити...");
         ToolStripMenuItem saveItem = new ToolStripMenuItem("Записати");
         ToolStripMenuItem saveAsItem = new ToolStripMenuItem("Записати як...");
-        ToolStripMenuItem loadItem = new ToolStripMenuItem("Відкрити...");
         ToolStripMenuItem infoItem = new ToolStripMenuItem("Про програму");
         ToolStripMenuItem addRowItem = new ToolStripMenuItem("Додати рядок");
         ToolStripMenuItem addColumnItem = new ToolStripMenuItem("Додати колонку");
@@ -38,9 +40,10 @@ public partial class Form1 : Form
         menuStrip.Items.Add(fileMenu);
         menuStrip.Items.Add(insertMenu);
         menuStrip.Items.Add(helpMenu);
+        fileMenu.DropDownItems.Add(createItem);
+        fileMenu.DropDownItems.Add(loadItem);
         fileMenu.DropDownItems.Add(saveItem);
         fileMenu.DropDownItems.Add(saveAsItem);
-        fileMenu.DropDownItems.Add(loadItem);
         helpMenu.DropDownItems.Add(infoItem);
         insertMenu.DropDownItems.Add(addRowItem);
         insertMenu.DropDownItems.Add(addColumnItem);
@@ -48,6 +51,7 @@ public partial class Form1 : Form
         insertMenu.DropDownItems.Add(deleteColumnItem);
 
         infoItem.Click += InfoItem_Click;
+        createItem.Click += CreateItem_Click;
         saveItem.Click += SaveItem_Click;
         saveAsItem.Click += SaveAsItem_Click;
         loadItem.Click += LoadItem_Click;
@@ -55,6 +59,10 @@ public partial class Form1 : Form
         addColumnItem.Click += AddColumnItem_Click;
         deleteRowItem.Click += DeleteRowItem_Click;
         deleteColumnItem.Click += DeleteColumnItem_Click;
+    }
+    private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
+    {
+        e.Cancel = !ConfirmDiscardChanges();
     }
     private void InfoItem_Click(object? sender, EventArgs e)
     {
@@ -78,16 +86,16 @@ public partial class Form1 : Form
             " • Insert — додати рядок."
         );
     }
+    private void CreateItem_Click(object? sender, EventArgs e)
+    {
+        if (!ConfirmDiscardChanges()){return;}
+        TableModel table = TableModel.CreateEmpty();
+        _currentFilePath = null;
+        tableViewClass.CurrentTable = table;
+    }
     private void SaveItem_Click(object? sender, EventArgs e)
     {
-        if(_currentFilePath != null)
-        {
-            TryWriteTableFile(_currentFilePath);
-        }
-        else
-        {
-            AskPathAndWrite();
-        }
+        SaveTable();
     }
     private void SaveAsItem_Click(object? sender, EventArgs e)
     {
@@ -95,6 +103,7 @@ public partial class Form1 : Form
     }
     private void LoadItem_Click(object? sender, EventArgs e)
     {
+        if (!ConfirmDiscardChanges()){return;}
         using(OpenFileDialog dialog = new OpenFileDialog())
         {
             dialog.Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
@@ -151,17 +160,18 @@ public partial class Form1 : Form
             MessageBox.Show(ex.Message);
         }
     }
-
     private bool TryWriteTableFile(string path)
     {
-        if(tableViewClass.CurrentTable == null)
+        TableModel? table = tableViewClass.CurrentTable;
+        if(table == null)
         {
             MessageBox.Show("Записувати нічого");
             return false;
         }
         try
         {
-            DelimitedTextFile.WriteTableFile(tableViewClass.CurrentTable, path);
+            DelimitedTextFile.WriteTableFile(table, path);
+            table.ResetModified();
             _currentFilePath = path;
             return true;
         }
@@ -175,7 +185,7 @@ public partial class Form1 : Form
         }
         return false;
     }
-    private void AskPathAndWrite()
+    private bool AskPathAndWrite()
     {
         using(SaveFileDialog dialog = new SaveFileDialog())
         {
@@ -187,8 +197,35 @@ public partial class Form1 : Form
             }
             if(dialog.ShowDialog() == DialogResult.OK)
             {
-                TryWriteTableFile(dialog.FileName);
+                return false;
             }
+            return TryWriteTableFile(dialog.FileName);
         }
+    }
+    private bool SaveTable()
+    {
+        if(_currentFilePath != null)
+        {
+            return TryWriteTableFile(_currentFilePath);
+        }
+        return AskPathAndWrite();
+    }
+    private bool ConfirmDiscardChanges()
+    {
+        TableModel? table = tableViewClass.CurrentTable;
+        if(table == null || table.IsModified)
+        {
+            return true;
+        }
+        DialogResult answer = MessageBox.Show("Зберегти зміни?", "Незбережені зміни", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+        if(answer == DialogResult.Cancel)
+        {
+            return false;
+        }
+        if(answer == DialogResult.Yes)
+        {
+            return SaveTable();
+        }
+        return true;
     }
 }

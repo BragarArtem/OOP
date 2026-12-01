@@ -179,8 +179,11 @@ public class TableViewClass : ScrollableControl
         {
             ResetChosenCell();
         }
-        _chosenColumn = column;
-        _chosenRow = row;
+        else
+        {
+            _chosenColumn = column;
+            _chosenRow = row;
+        }
         Invalidate();
     }
     private void BeginEdit(int row, int column, bool isTextCleared)
