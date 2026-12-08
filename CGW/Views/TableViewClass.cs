@@ -148,6 +148,13 @@ public class TableViewClass : ScrollableControl
     {
         base.OnScroll(se);
         _cellEditor.Cancel();
+        Invalidate();
+    }
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        base.OnMouseWheel(e);
+        _cellEditor.Cancel();
+        Invalidate();
     }
     private string MakeHeaderText(int columnIndex, TableModel table)
     {

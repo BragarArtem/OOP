@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace CGW;
 
 public partial class Form1 : Form
@@ -11,7 +9,6 @@ public partial class Form1 : Form
         InitializeComponent();
         FormClosing += Form1_FormClosing;
         ClientSize = new Size(520, 390);
-        FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         tableViewClass.Dock = DockStyle.Fill;
         Controls.Add(tableViewClass);
@@ -195,7 +192,7 @@ public partial class Form1 : Form
             {
                 dialog.FileName = Path.GetFileName(_currentFilePath);
             }
-            if(dialog.ShowDialog() == DialogResult.OK)
+            if(dialog.ShowDialog() != DialogResult.OK)
             {
                 return false;
             }
@@ -213,7 +210,7 @@ public partial class Form1 : Form
     private bool ConfirmDiscardChanges()
     {
         TableModel? table = tableViewClass.CurrentTable;
-        if(table == null || table.IsModified)
+        if(table == null || !table.IsModified)
         {
             return true;
         }
